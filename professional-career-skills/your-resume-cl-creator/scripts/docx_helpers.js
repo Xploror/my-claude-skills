@@ -34,6 +34,33 @@ const RESUME_PAGE_WIDTH = 12240; // Letter width, twips (8.5in)
 const RESUME_MARGIN = 620;       // matches the page.margin values in buildResume() below
 const RESUME_RIGHT_TAB = RESUME_PAGE_WIDTH - RESUME_MARGIN * 2; // = 11000
 
+// FORMAT FIX (2026-09-30): cover letter dates must render as "DD Month YYYY"
+// (e.g. "05 October 2026"), day zero-padded to 2 digits -- never "YYYY-MM-DD" or
+// "Month DD, YYYY". Callers pass a JS Date or a string in most common forms and
+// this normalizes it, so the date format is never a call-site mistake. If the
+// input can't be parsed as a date at all, it is returned unchanged rather than
+// silently producing "Invalid Date".
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function formatDateDDMonthYYYY(input) {
+  let year, month, day;
+  if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+    // Parse "YYYY-MM-DD" manually: `new Date(str)` treats a bare ISO date as UTC
+    // midnight, and reading it back in local time shifts the day backward by one
+    // in any timezone behind UTC.
+    const [y, m, dNum] = input.trim().split("-").map(Number);
+    year = y; month = m - 1; day = dNum;
+  } else {
+    const d = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(d.getTime())) return input;
+    year = d.getFullYear(); month = d.getMonth(); day = d.getDate();
+  }
+  return `${String(day).padStart(2, "0")} ${MONTH_NAMES[month]} ${year}`;
+}
+
 function hyperlink(text, url, size = BODY_SIZE) {
   return new ExternalHyperlink({
     link: url,
@@ -71,11 +98,51 @@ function subHeader(left, right) {
   });
 }
 
+// FORMAT FIX (2026-09-30): bullets sit flush against the left margin, with no
+// indent on the bullet and no hanging indent on wrapped lines. docx's built-in
+// `bullet: { level: 0 }` pulls in Word's default list indent (and a tab between
+// glyph and text), so the bullet is built as a literal "•" plus a space in one
+// TextRun with the indent zeroed.
 function bullet(text) {
   return new Paragraph({
-    bullet: { level: 0 },
     spacing: { after: 40 },
-    children: [new TextRun({ text, size: BODY_SIZE })],
+    indent: { left: 0, hanging: 0 },
+    children: [new TextRun({ text: `• ${text}`, size: BODY_SIZE })],
+  });
+}
+
+// FORMAT FIX (2026-11-19): in a multi-author Publications citation, the
+// applicant's own name is bolded within the author list so a reader can spot
+// which paper is theirs. Citations abbreviate names predictably ("J. Smith",
+// "J. K. Smith", "Smith, J.", "Smith et al."), so this matches the applicant's
+// surname (last whitespace-separated token of `name`) with adjacent initials.
+// If nothing matches, the citation still renders unbolded -- never throws,
+// never drops text.
+function boldAuthorNameInCitation(text, fullName, size = BODY_SIZE) {
+  const surname = fullName.trim().split(/\s+/).pop();
+  const escaped = surname.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(
+    `(?:[A-Z]\\.\\s*)+${escaped}\\b|\\b${escaped},\\s*(?:[A-Z]\\.\\s*)+|\\b${escaped}\\s+et al\\.`
+  );
+  const match = text.match(pattern);
+  if (!match) return [new TextRun({ text, size })];
+  const start = match.index;
+  const end = start + match[0].length;
+  const runs = [];
+  if (start > 0) runs.push(new TextRun({ text: text.slice(0, start), size }));
+  runs.push(new TextRun({ text: match[0], bold: true, size }));
+  if (end < text.length) runs.push(new TextRun({ text: text.slice(end), size }));
+  return runs;
+}
+
+function publicationBullet(text, fullName) {
+  return new Paragraph({
+    spacing: { after: 40 },
+    indent: { left: 0, hanging: 0 },
+    children: [
+      new TextRun({ text: "• ", size: BODY_SIZE }),
+      ...boldAuthorNameInCitation(text, fullName, BODY_SIZE),
+    ],
   });
 }
 
@@ -120,7 +187,11 @@ function requireUrls(obj, fields, fnName) {
  *   experienceSectionTitle,               // optional override, e.g. "Relevant Experience — <domain>"
  *   projects: { sectionTitle, items: [] },
  *   skills: [{ label, value }],
- *   publications: [],                     // optional -- omit or [] if not used
+ *   publications: [],                     // optional -- omit or [] if not used. Plain citation
+ *                                          // strings; the applicant's name is auto-bolded within
+ *                                          // each one. Order them with the applicant's own
+ *                                          // thesis/solo/lead-author work first, large
+ *                                          // multi-author team publications last -- see SKILL.md.
  *   extraSections: [{ title, items: [] }] // optional -- any other optional section
  * })
  */
@@ -179,7 +250,7 @@ function buildResume({
 
   if (publications.length) {
     children.push(sectionHeading("Selected Publications"));
-    for (const p of publications) children.push(bullet(p));
+    for (const p of publications) children.push(publicationBullet(p, name));
   }
 
   for (const section of extraSections) {
@@ -212,10 +283,14 @@ function buildResume({
   });
 }
 
-function clPara(text, opts = {}) {
+// FORMAT FIX (2026-09-30): the 4 cover-letter body paragraphs are fully
+// justified (flush on both margins). `alignment` is a Paragraph-level property,
+// separate from `runOpts`, which still flows into the TextRun (bold/italic).
+function clPara(text, { alignment, ...runOpts } = {}) {
   return new Paragraph({
     spacing: { after: 200, line: 300 },
-    children: [new TextRun({ text, size: CL_SIZE, ...opts })],
+    ...(alignment ? { alignment } : {}),
+    children: [new TextRun({ text, size: CL_SIZE, ...runOpts })],
   });
 }
 
@@ -266,7 +341,7 @@ function buildCoverLetter({
         hyperlink("Personal Website", website, CL_SIZE),
       ],
     }),
-    new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: date, size: CL_SIZE })] }),
+    new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: formatDateDDMonthYYYY(date), size: CL_SIZE })] }),
     new Paragraph({ spacing: { after: 240 } }),
   ];
 
@@ -282,7 +357,8 @@ function buildCoverLetter({
     children: [new TextRun({ text: `Re: Application for ${positionTitle}`, size: CL_SIZE, bold: true })],
   }));
   children.push(clPara("Dear Hiring Team,"));
-  for (const p of paragraphs) children.push(clPara(p));
+  // Only the 4 body paragraphs are justified; salutation and "Sincerely," stay left-aligned.
+  for (const p of paragraphs) children.push(clPara(p, { alignment: AlignmentType.JUSTIFIED }));
   children.push(new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: "Sincerely,", size: CL_SIZE })] }));
   children.push(new Paragraph({ spacing: { after: 0 }, children: [new TextRun({ text: name, size: CL_SIZE, bold: true })] }));
 
@@ -306,4 +382,4 @@ function buildCoverLetter({
   });
 }
 
-module.exports = { buildResume, buildCoverLetter };
+module.exports = { buildResume, buildCoverLetter, formatDateDDMonthYYYY, boldAuthorNameInCitation };

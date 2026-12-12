@@ -58,7 +58,7 @@ A fully anonymized template showing the required structure, section order, and b
 
 ## Style notes
 
-- Header row pattern: bold title/school on the left, italic dates/location right-aligned on the same or next line — keep it scannable, not prose.
+- Header row pattern: bold title/school on the left, italic dates/location right-aligned on the same or next line — keep it scannable, not prose. "Right-aligned" means flush against the actual right margin of the page, not just shifted right of center — if you're building this by hand instead of through `scripts/docx_helpers.js`, double-check the alignment against the document's real margins rather than a library default.
 - Bullets are achievement-oriented, not duty-oriented: "Built X, achieving Y" beats "Responsible for X."
 - Bullet density: roughly 2-4 bullets per experience entry, 1-2 per project. Trim ruthlessly — a resume is a highlight reel, not a full activity log.
 - This structure applies to any field — the placeholders above are field-agnostic on purpose; don't assume a technical/engineering background unless the applicant's actual material is technical.

@@ -40,6 +40,17 @@ Exactly these sections, **in this order**:
 
 Everything else — publications, certifications, awards, leadership — is optional. Include it only when it strengthens this specific application; a resume is complete without it.
 
+**Publications**, when included, follow two conventions that make the section easier to scan:
+
+1. **Bold the applicant's own name within each citation.** On a multi-author paper the applicant often isn't first author, and a reader skimming the author list shouldn't have to hunt for which name is the candidate's — this is standard practice on academic CVs. `scripts/docx_helpers.js`'s `buildResume()` does this automatically for every string passed in `publications` (it matches the applicant's surname against the common citation abbreviations — "J. Smith", "Smith, J.", "Smith et al." — and bolds just that span), so pass plain citation strings and let the script handle it; if you're hand-rolling without the script, bold it yourself.
+2. **Order citations with the applicant's own highest-ownership work first, large team publications last.** A thesis or dissertation (if it has been published/archived — e.g. with a university handle link) and solo- or lead-author papers belong at the top; papers where the applicant is a mid-list co-author on a large team byline (common on conference-testbed or lab-wide publications) belong at the bottom. This mirrors how a reader weighs the citations — ownership first.
+
+A published thesis/dissertation, when it strengthens the application, is cited like: `<Name>, "<Title>," <University>, <Year>. Available: <link>.` — cite it even though the underlying project likely already appears in Experience or Projects; a thesis is also a publication and belongs in both places.
+
+**Bullet points sit flush against the left margin** — no indent on the bullet glyph itself, no hanging indent on wrapped lines, and no tab character between the bullet and the text. This is deliberately different from Word's default bulleted-list behavior, which indents the whole list in from the margin; every bullet should start at the same left position as a section heading. `scripts/docx_helpers.js`'s `bullet()` builds this correctly (a literal "•" plus a single space, indent zeroed) — if you're hand-rolling without the script, don't reach for a native "bullet list" style; construct each bullet the same way.
+
+**Hyphenation**: if an ATS/line-end lint flags hyphenated terms that wrap mid-word at the end of a line (so a parser doesn't read "multi-" and "institution" as two broken tokens), fix only the instances that actually wrap — reword or reflow those — rather than stripping every hyphen from the document. A correctly hyphenated compound like "multi-institution" or "state-of-the-art" is normal English when it doesn't sit at a line break.
+
 Reference format/style (bullet density, date-right-aligned header rows, degree/company line formatting): see `references/example-resume-format.md` — a fully placeholder-based template, not any real person's resume. The Summary section is the one addition on top of a typical resume's structure — many applicants' existing resumes won't already have one, but every resume built through this skill must add it. If you're hand-rolling a resume without the script (rare — prefer the script), keep the date/location column genuinely flush against the page's right margin, not just roughly right-of-center; `scripts/docx_helpers.js` computes this correctly from the document's real margins, so lean on it rather than approximating.
 
 ## Cover letter format
@@ -55,10 +66,12 @@ Reference format/style (bullet density, date-right-aligned header rows, degree/c
 1. Name (bold)
 2. Phone | Email
 3. LinkedIn | Github | Personal Website — as hyperlinks, placed here near the top (not at the bottom of the letter).
-4. Date
+4. Date — **format as "DD Month YYYY"** (e.g. "05 October 2026"), day zero-padded to 2 digits, full month name spelled out. Never "YYYY-MM-DD", never "Month DD, YYYY". `scripts/docx_helpers.js`'s `buildCoverLetter()` normalizes whatever date you pass it (a JS `Date`, or a string like `"2026-09-30"`) into this format via `formatDateDDMonthYYYY()`, so just pass today's actual date.
 5. "Hiring Team" + company name + full mailing address (always address it to "Hiring Team" — never guess an individual's name unless the user has explicitly supplied one)
 6. **"Re: Application for `<Position Title>`" — always bold.**
 7. "Dear Hiring Team," salutation
+
+**The 4 body paragraphs are fully justified** — flush on both the left and right margins, like a traditionally typeset letter, not left-aligned with a ragged right edge. The salutation line and "Sincerely," stay left-aligned; only the intro/expertise/application/closing paragraphs get justified. `scripts/docx_helpers.js` applies this automatically.
 
 Before generating the cover-letter file, when the user is in the conversation, show them the four paragraphs as plain text and get an OK (or edits) first — it's much cheaper to revise text than a finished document. Skip this only if they asked for no check-ins.
 
@@ -87,8 +100,8 @@ Read the full reference file before writing a cover letter if the tone isn't cli
 
 The helpers also reject any LinkedIn/GitHub/website value that isn't a full `http://` or `https://` URL, so a broken link can't slip into the header.
 
-- `buildResume({ filename, name, phone, email, linkedin, github, website, summary, education, experience, experienceSectionTitle, projects, skills, publications, extraSections })` — `name`/`phone`/`email`/`linkedin`/`github`/`website` are this applicant's real details (all required); `summary` is a string (2-3 sentences, required); `education` is an array of `{ school, location, line, dates }`; `experienceSectionTitle` is an optional override for the Experience heading (e.g. "Relevant Experience — <domain>"); `experience` is an array of `{ title, dates, org, location, bullets }`; `projects` is `{ sectionTitle, items }`; `skills` is an array of `{ label, value }`; `publications` is an array of strings (optional, omit or pass `[]`); `extraSections` is an array of `{ title, items }` for any other optional section.
-- `buildCoverLetter({ filename, name, phone, email, linkedin, github, website, date, companyLines, positionTitle, paragraphs })` — identity fields as above, now including `github` (all required — the cover letter header carries the same LinkedIn | GitHub | Personal Website links as the resume); `companyLines` is an array of address lines, e.g. `["Hiring Team", "Company Name", "Street", "City, State ZIP, Country"]` (first line rendered bold); `positionTitle` is the role title — the bold "Re: Application for `<positionTitle>`" line and the "Dear Hiring Team," salutation are both generated automatically, so don't pass them separately; `paragraphs` must be an array of exactly 4 strings, in intro/expertise/application/closing order.
+- `buildResume({ filename, name, phone, email, linkedin, github, website, summary, education, experience, experienceSectionTitle, projects, skills, publications, extraSections })` — `name`/`phone`/`email`/`linkedin`/`github`/`website` are this applicant's real details (all required); `summary` is a string (2-3 sentences, required); `education` is an array of `{ school, location, line, dates }`; `experienceSectionTitle` is an optional override for the Experience heading (e.g. "Relevant Experience — <domain>"); `experience` is an array of `{ title, dates, org, location, bullets }`; `projects` is `{ sectionTitle, items }`; `skills` is an array of `{ label, value }`; `publications` is an array of plain citation strings (optional, omit or pass `[]`; the applicant's name is auto-bolded, and the order you pass is the order printed); `extraSections` is an array of `{ title, items }` for any other optional section.
+- `buildCoverLetter({ filename, name, phone, email, linkedin, github, website, date, companyLines, positionTitle, paragraphs })` — identity fields as above, now including `github` (all required — the cover letter header carries the same LinkedIn | GitHub | Personal Website links as the resume); `date` can be a JS `Date` or a string in most common forms (e.g. `"2026-09-30"`) and is normalized to "DD Month YYYY" automatically; `companyLines` is an array of address lines, e.g. `["Hiring Team", "Company Name", "Street", "City, State ZIP, Country"]` (first line rendered bold); `positionTitle` is the role title — the bold "Re: Application for `<positionTitle>`" line and the "Dear Hiring Team," salutation are both generated automatically, so don't pass them separately; `paragraphs` must be an array of exactly 4 strings, in intro/expertise/application/closing order, each rendered fully justified automatically.
 
 Both write a `.docx` directly. After generating, convert to PDF and check it before delivering, to catch page overflow or broken hyperlinks: `soffice --headless --convert-to pdf <file>.docx` (LibreOffice; or a docx skill's own conversion helper), then confirm the cover letter is exactly one page (e.g. `pdfinfo`, or render with `pdftoppm` and look at it if you can view images). If no converter is available, say that the page-count check was skipped — never report it as passed.
 
@@ -101,7 +114,10 @@ Both write a `.docx` directly. After generating, convert to PDF and check it bef
 - [ ] Cover letter: LinkedIn, GitHub, and Website all hyperlinked near the top of the header block (same three links as the resume)
 - [ ] Cover letter: "Re: Application for..." line is bold
 - [ ] Cover letter: addressed "Dear Hiring Team,"
-- [ ] Cover letter: exactly 4 body paragraphs in the intro/expertise/application/closing order
+- [ ] Cover letter: exactly 4 body paragraphs in the intro/expertise/application/closing order, each fully justified (flush both margins)
+- [ ] Cover letter: date is formatted "DD Month YYYY" (e.g. "05 October 2026"), not "YYYY-MM-DD" or any other form
+- [ ] Resume: every bullet point is flush against the left margin, no indent, no tab before the text
+- [ ] Resume: if Publications is included, the applicant's own name is bolded within every citation, and citations are ordered own-thesis/solo/lead-author first, large multi-author team bylines last
 - [ ] Cover letter: one page
 - [ ] Tone matches `references/example-cover-letter.md` — flowing sentences, not staccato bullet-prose
 - [ ] Nothing fabricated — every claim traces back to this applicant's real source material
