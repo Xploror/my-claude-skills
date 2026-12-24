@@ -10,37 +10,37 @@ A fully anonymized template showing the required structure, section order, and b
 *[Summary — 2-3 sentences, tailored per role: who you are professionally, your strongest 2-3 qualifications relevant to THIS job's keywords, phrased to be scanned in seconds.]*
 
 ## Education
-**[School/University Name]** — [City, State/Region, Country]
-*[Degree, Major/Specialization, GPA if strong]* — [Start Date] – [End Date]
+**[School/University Name] | [City, State/Region, Country]**
+*[Degree, Major/Specialization, GPA if strong] | [Start Date] – [End Date]*
 
-**[School/University Name #2, if applicable]** — [City, State/Region, Country]
-*[Degree, Major/Minor, GPA if strong]* — [Start Date] – [End Date]
+**[School/University Name #2, if applicable] | [City, State/Region, Country]**
+*[Degree, Major/Minor, GPA if strong] | [Start Date] – [End Date]*
 
 ## Experience
 *(or a role-tailored heading, e.g. "Relevant Experience — [domain]")*
 
-**[Job Title]** — [Start Date] – [End Date]
-*[Organization Name]* — [City, State/Region, Country]
+**[Job Title] | [Start Date] – [End Date]**
+*[Organization Name] | [City, State/Region, Country]*
 - [Achievement-oriented bullet: what you did, the method/tool used, and a quantified or concrete outcome. Lead with a strong verb.]
 - [Second bullet in the same pattern — different achievement, not a restatement of the first.]
 - [Third bullet if the role warrants it — 2-4 bullets per role is typical; don't pad with filler.]
 
-**[Job Title #2]** — [Start Date] – [End Date]
-*[Organization Name]* — [City, State/Region, Country]
+**[Job Title #2] | [Start Date] – [End Date]**
+*[Organization Name] | [City, State/Region, Country]*
 - [Bullet following the same achievement-outcome pattern.]
 - [Bullet.]
 
-**[Job Title #3]** — [Start Date] – [End Date]
-*[Organization Name]* — [City, State/Region, Country]
+**[Job Title #3] | [Start Date] – [End Date]**
+*[Organization Name] | [City, State/Region, Country]*
 - [Bullet.]
 - [Bullet.]
 
 ## Projects
-**[Project Name]** — [Dates, if relevant] | [Tools/Stack used]
+**[Project Name] | [Tools/Stack used] | [Dates, if relevant]**
 - [What the project was, what you built/solved, and the outcome or what it demonstrates.]
 - [Second bullet if there's a second meaningful contribution to call out.]
 
-**[Project Name #2]** | [Tools/Stack used]
+**[Project Name #2] | [Tools/Stack used]**
 - [Bullet.]
 
 ## Technical Skills
@@ -58,7 +58,7 @@ A fully anonymized template showing the required structure, section order, and b
 
 ## Style notes
 
-- Header row pattern: bold title/school on the left, italic dates/location right-aligned on the same or next line — keep it scannable, not prose. "Right-aligned" means flush against the actual right margin of the page, not just shifted right of center — if you're building this by hand instead of through `scripts/docx_helpers.js`, double-check the alignment against the document's real margins rather than a library default.
+- Header row pattern: a bold inline line (`"Title | Dates"` or `"School | Location"`, whichever leads for that section) immediately followed by an italic inline line for the other pair — both are plain pipe-separated text, not a right-aligned tab-stop column. This file supersedes the format instructions in SKILL.md; **STRICT RESUME FORMAT** there fills in the visual details (also: no color on section headings or rules, no "Summary" heading label, and no bolded name in Publications).
 - Bullets are achievement-oriented, not duty-oriented: "Built X, achieving Y" beats "Responsible for X."
 - Bullet density: roughly 2-4 bullets per experience entry, 1-2 per project. Trim ruthlessly — a resume is a highlight reel, not a full activity log.
 - This structure applies to any field — the placeholders above are field-agnostic on purpose; don't assume a technical/engineering background unless the applicant's actual material is technical.
